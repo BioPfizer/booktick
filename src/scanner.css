@@ -302,8 +302,7 @@
   font-weight: 650;
 }
 
-.sc-results,
-.sc-label-grid {
+.sc-results {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -358,37 +357,111 @@
   font-weight: 700;
 }
 
-.sc-labels-overlay .sc-modal {
-  width: min(100%, 610px);
+.sc-labels-overlay {
+  background: rgb(28 67 105 / 34%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
+.sc-labels-overlay .sc-modal {
+  width: min(100%, 520px);
+  background: linear-gradient(155deg, #fff 12%, #eff8ff 100%);
+}
+
+.sc-sticker-controls,
 .sc-print-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 14px;
-  margin-bottom: 14px;
+  gap: 8px;
 }
 
-.sc-print-actions p {
-  flex: 1 1 190px;
-  color: var(--sc-muted);
+.sc-sticker-copies {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.86rem;
+  font-weight: 850;
+}
+
+.sc-sticker-copies select {
+  min-width: 54px;
+  min-height: 44px;
+  padding: 0 7px;
+  border: 1px solid var(--sc-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--sc-navy);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.sc-sticker-copies select:focus-visible,
+.sc-roster-option:has(input:focus-visible) {
+  outline: 3px solid var(--sc-blue);
+  outline-offset: -2px;
+}
+
+.sc-sticker-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sc-sticker-picker:only-child {
+  grid-column: 1 / -1;
+}
+
+.sc-sticker-roster {
+  max-height: min(32dvh, 248px);
+  min-height: 46px;
+  padding: 0;
+}
+
+.sc-roster-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 8px;
   font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.24;
+  cursor: pointer;
+}
+
+.sc-roster-option:hover {
+  background: #e7f4ff;
+}
+
+.sc-roster-option input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #087bda;
+}
+
+.sc-roster-option span {
+  overflow-wrap: anywhere;
+}
+
+.sc-roster-option small,
+.sc-label-total small {
+  display: block;
+  color: var(--sc-muted);
+  font-size: 0.77rem;
   font-weight: 700;
 }
 
-.sc-print-actions .sc-button {
-  padding-inline: 14px;
-}
-.sc-print-title {
-  display: none;
-}
-
-.sc-label-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 10px;
+.sc-sticker-preview {
+  width: clamp(93px, 27vw, 119px);
 }
 
 .sc-label {
@@ -396,12 +469,12 @@
   align-items: center;
   flex-direction: column;
   gap: 3px;
-  min-width: 0;
-  padding: 7px 8px 10px;
+  padding: 4px 4px 8px;
   border: 1px dashed #a8c9e3;
   border-radius: 13px;
+  background: #fff;
   color: var(--sc-navy);
-  font-size: 0.88rem;
+  font-size: 0.79rem;
   font-weight: 850;
   line-height: 1.25;
   text-align: center;
@@ -413,6 +486,26 @@
   flex: 0 0 auto;
   width: min(100%, 106px);
   aspect-ratio: 1;
+}
+
+.sc-print-actions {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sc-line);
+}
+
+.sc-label-total strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.sc-print-actions .sc-button {
+  padding-inline: 14px;
+}
+
+.sc-print-sheet {
+  display: none;
 }
 
 @media (max-width: 480px) {
@@ -439,6 +532,11 @@
   }
 }
 
+@page sc-stickers {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
 @media print {
   html:has(> body > .sc-labels-overlay),
   body:has(> .sc-labels-overlay) {
@@ -450,14 +548,14 @@
   }
 
   body:has(> .sc-labels-overlay) > :not(.sc-labels-overlay),
+  body:has(> .sc-labels-overlay)::before,
   .sc-labels-overlay .sc-header,
-  .sc-labels-overlay .sc-print-actions {
+  .sc-labels-overlay .sc-labels-content {
     display: none !important;
   }
 
   .sc-labels-overlay,
-  .sc-labels-overlay .sc-modal,
-  .sc-labels-overlay .sc-content {
+  .sc-labels-overlay .sc-modal {
     position: static;
     display: block;
     width: auto;
@@ -467,32 +565,33 @@
     padding: 0;
     border-radius: 0;
     background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     box-shadow: none;
     color: #111;
   }
 
-  .sc-print-title {
+  .sc-print-sheet {
     display: block;
-    margin: 0 0 5mm;
-    font-size: 15pt;
-    line-height: 1.2;
+    page: sc-stickers;
   }
 
-  .sc-label-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 3mm;
+  .sc-print-symbols {
+    position: absolute;
+    overflow: hidden;
   }
 
-  .sc-label {
+  .sc-sticker-page {
+    display: block;
+    width: 190mm;
+    max-width: 100%;
+    height: auto;
+    page-break-inside: avoid;
     break-inside: avoid;
-    padding: 1.5mm 2mm 2.5mm;
-    border: 0.2mm dashed #a8a8a8;
-    border-radius: 0;
-    color: #111;
-    font-size: 10pt;
   }
 
-  .sc-label-code {
-    width: min(100%, 29mm);
+  .sc-sticker-page:not(:last-child) {
+    page-break-after: always;
+    break-after: page;
   }
 }

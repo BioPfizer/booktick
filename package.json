@@ -11,12 +11,17 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@e965/xlsx": "^0.20.3",
     "@fontsource-variable/nunito": "^5.3.1",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/msa": "^1.0.0",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.96.0",
+    "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  FileInput,
   BookOpen,
   ChartNoAxesColumn,
   Check,
@@ -25,6 +26,7 @@ import "@fontsource-variable/nunito";
 import "./styles.css";
 import "./nic.css";
 import { readVault, storeVault, persist, downloadBackup } from "./storage";
+import { ImportList } from "./ImportList";
 import { Note } from "./Note";
 import {
   Home,
@@ -68,7 +70,7 @@ function Brand() {
     </span>
   );
 }
-function Modal({ title, close, children }) {
+function Modal({ title, close, children, saving = false }) {
   const ref = useRef();
   useEffect(() => {
     const el = ref.current;
@@ -78,16 +80,24 @@ function Modal({ title, close, children }) {
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!saving) close();
+      }}
       aria-label={title}
       onClick={(e) => {
-        if (e.target === ref.current) close();
+        if (!saving && e.target === ref.current) close();
       }}
     >
       <div className="inside">
         <div className="modal-title">
           <h2>{title}</h2>
-          <button className="x" aria-label="Close" onClick={close}>
+          <button
+            className="x"
+            disabled={saving}
+            aria-label="Close"
+            onClick={close}
+          >
             <X size={21} />
           </button>
         </div>
@@ -108,6 +118,9 @@ async function initial() {
 }
 function App() {
   const [data, setData] = useState(undefined);
+  const [importing, setImporting] = useState(false);
+  const [roster, setRoster] = useState(null);
+  const [labelIds, setLabelIds] = useState(undefined);
   const [saving, setSaving] = useState(false);
   const failedWrite = useRef(false);
   const [today, setToday] = useState(() => day());
@@ -144,6 +157,9 @@ function App() {
   );
   const student = cls?.students.find((s) => s.id === studentId);
   const close = () => {
+    setImporting(false);
+    setRoster(null);
+    setLabelIds(undefined);
     open("");
     fail("");
     liveScan.current = false;
@@ -221,11 +237,39 @@ function App() {
       ),
     });
   }
+
+  // Only show stickers for IDs that were successfully committed.
+  async function saveClass(next, added, password) {
+    wait(true);
+    try {
+      await writes.current;
+      const login = data.demo ? await credentials(password) : auth.current;
+      if (data.demo && (await readVault())) throw Error();
+      await persist(next, login);
+      if (data.demo) navigator.storage?.persist?.().catch(() => {});
+      auth.current = login;
+      failedWrite.current = false;
+      warn("");
+      setData(next);
+      if (roster) {
+        nav(2);
+        setLabelIds(added.map((s) => s.id));
+        open("labels");
+      } else if (modal === "class") nav(0);
+      else close();
+    } catch {
+      fail("Couldn’t save this class. Check browser storage and try again.");
+    } finally {
+      wait(false);
+    }
+  }
+  const importedNames = (students) =>
+    roster ? Object.fromEntries(students.map((s, i) => [s.id, roster[i]])) : {};
   async function submit(e) {
     e.preventDefault();
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     fail("");
-    const count = Number(fields.count);
+    const count = roster?.length ?? Number(fields.count);
     if (
       ["class", "add"].includes(modal) &&
       (!Number.isInteger(count) || count < 1 || count > 200 || !fields.approved)
@@ -242,39 +286,34 @@ function App() {
         )
       )
         return fail("Choose a different class name.");
-      if (data.demo) {
-        if (fields.password !== fields.confirm)
-          return fail("Passwords don’t match.");
-        wait(true);
-        try {
-          const login = await credentials(fields.password);
-          const next = { classes: [c], active: c.id };
-          if (await readVault()) throw Error();
-          await persist(next, login);
-          navigator.storage?.persist?.().catch(() => {});
-          auth.current = login;
-          setData(next);
-        } catch {
-          return fail(
-            "Could not create workspace. Check browser storage and refresh.",
-          );
-        } finally {
-          wait(false);
-        }
-      } else update({ ...data, classes: [...data.classes, c], active: c.id });
-      nav(0);
+      if (data.demo && fields.password !== fields.confirm)
+        return fail("Passwords don’t match.");
+      c.displayNames = importedNames(c.students);
+      await saveClass(
+        { classes: data.demo ? [c] : [...data.classes, c], active: c.id },
+        c.students,
+        fields.password,
+      );
     } else if (modal === "add") {
       const start = raw.lastNumber || raw.students.length;
       const added = addCodes(start, count);
-      change({
+      const updated = {
+        ...raw,
         students: [...raw.students, ...added],
+        displayNames: { ...raw.displayNames, ...importedNames(added) },
         lastNumber: start + count,
         authorisedAt: new Date().toISOString(),
         assignments: raw.assignments.map((task) =>
           task.due < day() ? { ...task, through: task.through ?? start } : task,
         ),
-      });
-      close();
+      };
+      await saveClass(
+        {
+          ...data,
+          classes: data.classes.map((c) => (c === raw ? updated : c)),
+        },
+        added,
+      );
     } else if (modal === "new") {
       const task = {
         id: id(),
@@ -433,18 +472,42 @@ function App() {
   );
   const classSize = (
     <>
-      <label>
-        {modal === "add" ? "How many more?" : "Number of pupils"}
-        <input
-          name="count"
-          inputMode="numeric"
-          type="number"
-          min="1"
-          max="200"
-          placeholder="e.g. 24"
-          required
-        />
-      </label>
+      <button
+        className="ri-trigger"
+        disabled={busy}
+        type="button"
+        onClick={() => setImporting(true)}
+      >
+        <FileInput size={23} />
+        <span>
+          {roster ? roster.length + " names reviewed" : "Import list"}
+          <small>{roster ? "Tap to edit" : "Camera, PDF or Excel"}</small>
+        </span>
+        <ChevronRight size={19} />
+      </button>
+      {roster ? (
+        <button
+          type="button"
+          disabled={busy}
+          className="link ri-manual"
+          onClick={() => setRoster(null)}
+        >
+          Use numbers instead
+        </button>
+      ) : (
+        <label>
+          {modal === "add" ? "How many more?" : "Number of pupils"}
+          <input
+            name="count"
+            inputMode="numeric"
+            type="number"
+            min="1"
+            max="200"
+            placeholder="e.g. 24"
+            required
+          />
+        </label>
+      )}
       <div className="permission">
         Names optional. QR labels show codes only.{" "}
         <a href="./permission.html" target="_blank" rel="noopener">
@@ -576,6 +639,22 @@ function App() {
           ))}
         {tab === 2 && (
           <section className="panel list">
+            <button
+              className="ri-trigger ri-direct"
+              onClick={() => setImporting(true)}
+            >
+              <FileInput size={22} />
+              <span>
+                Import list
+                <small>
+                  {data.demo
+                    ? "Set up a class"
+                    : "Add new pupils to " + cls.name}{" "}
+                  · Camera, PDF or Excel
+                </small>
+              </span>
+              <ChevronRight size={19} />
+            </button>
             {!data.demo && cls.students.length > 0 && (
               <div className="name-tool">
                 <button className="link" onClick={() => open("names")}>
@@ -632,6 +711,31 @@ function App() {
           )}
         </footer>
       </main>
+      {importing && (
+        <ImportList
+          existing={
+            modal === "class" || modal === "names" || data.demo
+              ? []
+              : cls.students.map((s) => s.name)
+          }
+          start={
+            modal === "class" || data.demo
+              ? 0
+              : raw.lastNumber || raw.students.length
+          }
+          initial={roster || []}
+          matchCodes={
+            modal === "names" ? cls.students.map((s) => s.code) : undefined
+          }
+          onClose={() => setImporting(false)}
+          onUse={(names) => {
+            setRoster(names);
+            setImporting(false);
+            fail("");
+            if (!modal) open(data.demo ? "class" : "add");
+          }}
+        />
+      )}
       {modal === "scan" && (
         <Scanner
           assignment={a}
@@ -645,7 +749,12 @@ function App() {
         />
       )}
       {modal === "labels" && (
-        <Labels className={cls.name} students={cls.students} onClose={close} />
+        <Labels
+          initialIds={labelIds}
+          className={cls.name}
+          students={cls.students}
+          onClose={close}
+        />
       )}
       {modal === "review" && (
         <Review
@@ -778,7 +887,7 @@ function App() {
       )}
       {restoreForm}
       {modal === "names" && !data.demo && (
-        <Modal title="Display names" close={close}>
+        <Modal title="Display names" close={close} saving={busy}>
           <form
             autoComplete="off"
             onSubmit={(e) => {
@@ -794,21 +903,43 @@ function App() {
                 seen.add(label);
                 if (alias) displayNames[s.id] = alias;
               }
-              change({ displayNames });
-              close();
+              if (roster) {
+                const updated = { ...raw, displayNames };
+                saveClass(
+                  {
+                    ...data,
+                    classes: data.classes.map((c) => (c === raw ? updated : c)),
+                  },
+                  raw.students,
+                );
+              } else {
+                change({ displayNames });
+                close();
+              }
             }}
           >
             <p>
               Use a first name or nickname. Leave blank for the code. Names stay
               in this workspace and its encrypted backups.
             </p>
-            <div className="alias-fields">
-              {cls.students.map((s) => (
+            {!cls.students.some((s) => s.alias) && (
+              <button
+                type="button"
+                disabled={busy}
+                className="link"
+                onClick={() => setImporting(true)}
+              >
+                <FileInput size={18} />
+                Import in code order
+              </button>
+            )}
+            <div className="alias-fields" key={JSON.stringify(roster)}>
+              {cls.students.map((s, i) => (
                 <label key={s.id}>
                   {s.code}
                   <input
                     name={s.id}
-                    defaultValue={s.alias || ""}
+                    defaultValue={roster?.[i] || s.alias || ""}
                     placeholder="Nickname"
                     autoComplete="off"
                     spellCheck={false}
@@ -818,9 +949,9 @@ function App() {
               ))}
             </div>
             {feedback}
-            <button className="primary">
+            <button className="primary" disabled={busy}>
               <Check />
-              Save names
+              {roster ? "Save & make stickers" : "Save names"}
             </button>
           </form>
         </Modal>
@@ -924,6 +1055,7 @@ function App() {
       {["new", "class", "add"].includes(modal) && (
         <Modal
           key={modal}
+          saving={busy}
           title={
             {
               new: "New homework",
@@ -984,8 +1116,8 @@ function App() {
               {
                 {
                   new: "Create homework",
-                  class: "Create class",
-                  add: "Add students",
+                  class: roster ? "Save & make stickers" : "Create class",
+                  add: roster ? "Save & make stickers" : "Add students",
                 }[modal]
               }
             </button>

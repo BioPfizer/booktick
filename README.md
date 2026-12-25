@@ -21,6 +21,18 @@ Home lists each missing pupil code once, oldest first. Tap a row to see all its 
 
 Use **Note** on the review card for reminders or an optional page photo. Find these under **Home → Notes**. Notes do not submit work or award chops.
 
+## Import a pupil list
+
+1. In the demo, tap **Students → Import list** to set up a real class. In a saved class this adds new pupils. To start another class, use the class menu and choose **Import list** in class setup.
+2. Tap **Scan list** or **Choose photo**. Use a clear, flat page and drag the corners around the names. Alternatively, choose **Import PDF** or **Import Excel**. For a workbook, check the sheet and name column.
+3. Compare the spelling, order and count with the original. Scans can misread or skip rows. Remove extra details, add missing names and use initials for duplicates. **First names only** takes the first word of each entry. **Add page** continues the same list.
+4. Tap **Use names**, confirm your permissions and choose **Save & make stickers**. Choose the pupils and copies per pupil (1–20). Print at actual size on A4, with up to 24 stickers per sheet. Match each numbered sticker to the name shown on your device.
+5. Already issued codes to an unnamed class? Use **Students → Edit names → Import in code order** and verify every pairing. This reuses the codes and their homework history. Reprint lost stickers with **Print QR labels**.
+
+Import up to 200 pupils at a time from photos, unlocked PDFs (up to 25 pages, 25 MB) or Excel files (.xlsx or .xls, up to 12 MB). Recognition is tuned for printed English and Malay in Latin script. For other scripts use Excel or a PDF with selectable text. For a multi-page PDF the app selects a name column on each page automatically.
+
+The browser downloads the readers and language files from the same site as NicEdu. An internet connection may be needed to load them. The app processes the original list in memory on the device. It saves only the reviewed names from the list in the encrypted class, and keeps names out of the printed stickers and QR payloads. A photo or file may still be held by the camera app, file provider or device backup. Use approved devices and files containing only the information needed.
+
 ## Privacy and continuity
 
 - New rosters use a random ID and a number. Optional display names are stored separately from QR identifiers in the encrypted workspace and included in its encrypted backups. These records are pseudonymous. Anyone who can link a code to a pupil may be able to identify them.

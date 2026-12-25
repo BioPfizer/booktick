@@ -13,26 +13,17 @@ import {
   ChevronRight,
   ImagePlus,
   LoaderCircle,
-  Printer,
   QrCode,
   ScanLine,
   Search,
   X,
 } from "lucide-react";
 import jsQR from "jsqr";
-import QRCode from "qrcode";
+import { matchingStudents, StickerPicker, studentCodePrefix } from "./Stickers";
 import "./scanner.css";
 
-const studentCodePrefix = "booktick:student:v1:";
 const unknownCodeMessage =
   "This QR code doesn’t match a student in this class.";
-
-function normalizeName(name) {
-  return name
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase();
-}
 
 function decodeFrame(
   context,
@@ -109,7 +100,7 @@ function Modal({
 
       const focusable = [
         ...dialog.querySelectorAll(
-          "button:not(:disabled), input:not(:disabled), a[href]",
+          "button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]",
         ),
       ].filter((element) => element.getClientRects().length > 0);
       const first = focusable[0];
@@ -375,11 +366,7 @@ export function Scanner({
     }
   }
 
-  const searchWords = normalizeName(query).trim().split(/\s+/).filter(Boolean);
-  const matches = students.filter((student) => {
-    const name = normalizeName(student.name + " " + student.code);
-    return searchWords.every((word) => name.includes(word));
-  });
+  const matches = matchingStudents(students, query);
   const context = [assignment?.subject, assignment?.title]
     .filter(Boolean)
     .join(" · ");
@@ -503,75 +490,16 @@ export function Scanner({
   );
 }
 
-function LabelCode({ studentId }) {
-  const { modules } = QRCode.create(`${studentCodePrefix}${studentId}`, {
-    errorCorrectionLevel: "M",
-  });
-  const padding = 4;
-  const size = modules.size + padding * 2;
-  let path = "";
-
-  for (let row = 0; row < modules.size; row += 1) {
-    for (let column = 0; column < modules.size; column += 1) {
-      if (modules.get(row, column))
-        path += `M${column + padding} ${row + padding}h1v1h-1z`;
-    }
-  }
-
-  return (
-    <svg
-      className="sc-label-code"
-      viewBox={`0 0 ${size} ${size}`}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
-      <rect width={size} height={size} fill="#fff" />
-      <path d={path} fill="#111" />
-    </svg>
-  );
-}
-
-export function Labels({ students, className, onClose }) {
+export function Labels({ students, className, initialIds, onClose }) {
   return (
     <Modal
-      title="Student QR labels"
+      title="QR stickers"
       icon={QrCode}
       subtitle={className}
       className="sc-labels-overlay"
       onClose={onClose}
     >
-      <div className="sc-content sc-labels-content">
-        <div className="sc-print-actions">
-          <p>Print one label per student and stick it on their book.</p>
-          <button
-            className="sc-button sc-primary"
-            type="button"
-            onClick={() => window.print()}
-            disabled={!students.length}
-          >
-            <Printer size={18} aria-hidden="true" /> Print labels
-          </button>
-        </div>
-        <div className="sc-print-sheet">
-          <h2 className="sc-print-title">
-            {className
-              ? `${className} · Student QR labels`
-              : "Student QR labels"}
-          </h2>
-          {students.length ? (
-            <ul className="sc-label-grid">
-              {students.map((student) => (
-                <li className="sc-label" key={student.id}>
-                  <LabelCode studentId={student.id} />
-                  <span>{student.code}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="sc-empty">There are no students in this class yet.</p>
-          )}
-        </div>
-      </div>
+      <StickerPicker students={students} initialIds={initialIds} />
     </Modal>
   );
 }

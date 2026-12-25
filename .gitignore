@@ -5,4 +5,4 @@ test-results/
 .env*
 *.local
 *.local.*
-
+public/reader/
