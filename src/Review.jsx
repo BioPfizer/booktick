@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
@@ -112,7 +112,7 @@ export function Review({
     record?.late ?? lateOverride ?? localDay(new Date()) > assignment.due;
   const direction = drag ? swipeChoice(drag.x, drag.y, 24) : null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previousFocus = document.activeElement;
     dialog.current?.focus({ preventScroll: true });
     return () => {

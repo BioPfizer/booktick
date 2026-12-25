@@ -34,6 +34,7 @@ test("QR label to review, late work, rescan, different homework, backup and rest
       .locator("input[type=file]")
       .setInputFiles({ name: "label.png", mimeType: "image/png", buffer });
     await expect(p.locator(".rv-swiper")).toContainText("Test Reader");
+    await expect(p.locator(".rv-dialog")).toBeFocused();
   };
   await scan();
   await expect(p.locator(".rv-late")).toHaveAttribute("aria-pressed", "true");
