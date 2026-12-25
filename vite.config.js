@@ -36,5 +36,16 @@ function stageReaders() {
 }
 export default defineConfig({
   base: "./",
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "firebase-auth", test: /node_modules[\\/]@?firebase[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   plugins: [react(), { name: "stage-readers", configResolved: stageReaders }],
 });

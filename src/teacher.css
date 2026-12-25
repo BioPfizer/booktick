@@ -1,0 +1,89 @@
+.teacher-screen {
+  background:
+    radial-gradient(ellipse at 8% 55%, #fff9 0, transparent 34%),
+    linear-gradient(155deg, #84d1ff, #e6f6ff 72%);
+  padding: clamp(14px, 4vw, 34px);
+}
+.teacher-screen .panel {
+  gap: 17px;
+  max-width: 430px;
+  width: 100%;
+  padding: clamp(20px, 6vw, 34px);
+  border-radius: 34px;
+  background: #ffffffd9;
+  border: 1px solid white;
+  box-shadow: 0 18px 60px #1468a31c;
+}
+.teacher-screen h1 {
+  font-size: 26px;
+  margin: 0;
+  text-align: center;
+}
+.teacher-screen .teacher-pip {
+  width: 105px;
+  height: 92px;
+  object-fit: contain;
+}
+.teacher-screen form {
+  gap: 15px;
+}
+.teacher-screen input {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  background: white;
+}
+.teacher-screen p:not(.error),
+.teacher-screen small,
+.teacher-email {
+  font-size: 14px;
+  color: #436583;
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.teacher-screen small {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+.teacher-screen .forgot {
+  align-self: flex-end;
+  font-size: 14px;
+  margin-top: -10px;
+}
+.teacher-screen .primary {
+  width: 100%;
+}
+.teacher-screen .link {
+  min-height: 38px;
+}
+.teacher-screen .error {
+  font-size: 14px;
+}
+.teacher-email {
+  font-size: 16px;
+  font-weight: 800;
+}
+@media (max-height: 735px) {
+  .teacher-screen .teacher-pip {
+    display: none;
+  }
+  .teacher-screen .panel {
+    gap: 12px;
+  }
+}
+@media print {
+  .teacher-screen {
+    display: none !important;
+  }
+}
+@media screen {
+  html.away #root,
+  html.away dialog,
+  html.away .sc-overlay {
+    visibility: hidden;
+  }
+}

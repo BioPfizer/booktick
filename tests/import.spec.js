@@ -1,3 +1,4 @@
+import { openApp, login } from "./teacher.js";
 import { test, expect } from "@playwright/test";
 import { utils, write } from "@e965/xlsx";
 
@@ -22,7 +23,7 @@ async function checkNames(page, expected = names) {
   ).toEqual(expected);
 }
 async function start(page) {
-  await page.goto("./");
+  await openApp(page);
   await click(page, "Students");
   await page.locator(".ri-direct").click();
 }
@@ -50,6 +51,11 @@ test.beforeEach(async ({ page }) => {
   page.context().on("request", (req) => {
     if (!/^https?:/.test(req.url())) return;
     const url = new URL(req.url());
+    if (
+      url.host === "identitytoolkit.googleapis.com" &&
+      !/Hassan|0123456789|class\.xlsx/.test(req.postData() || "")
+    )
+      return;
     if (
       req.method() !== "GET" ||
       url.origin !== new URL(test.info().project.use.baseURL).origin ||
@@ -80,8 +86,6 @@ test("review Excel, save, print code-only labels and append without changing pre
   await first.fill("Amir H");
   await click(page, "Use 4 names");
   await page.locator("[name=name]").fill("Blue");
-  for (const key of ["password", "confirm"])
-    await page.locator("[name=" + key + "]").fill("Sample passphrase");
   await page.locator("[name=approved]").check();
   await click(page, "Save & make stickers");
   const total = page.locator(".sc-label-total");
@@ -100,8 +104,7 @@ test("review Excel, save, print code-only labels and append without changing pre
   ]);
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await page.reload();
-  await page.locator("input[name=password]").fill("Sample passphrase");
-  await click(page, "Unlock workspace");
+  await login(page);
   await click(page, "Students");
   await expect(page.locator(".list-item").first()).toContainText("Amir H");
   await page.locator(".ri-direct").click();
@@ -162,26 +165,22 @@ test("PDF with selectable text and a scanned second page", async ({
   const pdf = await fixture.pdf({ width: "1150px", height: "790px" });
   await fixture.close();
   await start(page);
-  await page
-    .locator(".ri-pdf input")
-    .setInputFiles({
-      name: "pages.pdf",
-      mimeType: "application/pdf",
-      buffer: pdf,
-    });
+  await page.locator(".ri-pdf input").setInputFiles({
+    name: "pages.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf,
+  });
   await checkNames(page, ["Jasmine Chan", ...names.slice(1), ...names]);
 });
 
 test("import into an unnamed class keeps issued codes and checks the count", async ({
   page,
 }) => {
-  await page.goto("./");
+  await openApp(page);
   await page.locator(".class-picker").click();
   await page.locator("dialog").getByText("Set up my class").click();
   await page.locator("[name=name]").fill("Blue");
   await page.locator("[name=count]").fill("4");
-  for (const key of ["password", "confirm"])
-    await page.locator("[name=" + key + "]").fill("Sample passphrase");
   await page.locator("[name=approved]").check();
   await click(page, "Create class");
   await click(page, "Students");

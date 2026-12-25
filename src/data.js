@@ -202,11 +202,16 @@ export async function credentials(
   );
   return { key, salt };
 }
-export async function unlock(password, stored) {
-  const { salt, iv, cipher } = JSON.parse(stored);
+export async function unlock(password, stored, uid) {
+  const { salt, iv, cipher, owner } = JSON.parse(stored);
+  if (owner !== uid) throw Error("Wrong workspace");
   const auth = await credentials(password, salt);
   const bytes = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: decode64(iv) },
+    {
+      name: "AES-GCM",
+      iv: decode64(iv),
+      ...(uid ? { additionalData: encoder.encode(uid) } : {}),
+    },
     auth.key,
     decode64(cipher),
   );
@@ -217,5 +222,5 @@ export async function unlock(password, stored) {
     !data.classes.find((c) => c.id === data.active)
   )
     throw Error();
-  return { auth, data };
+  return { auth: { ...auth, uid }, data };
 }

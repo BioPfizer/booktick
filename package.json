@@ -15,6 +15,7 @@
     "@fontsource-variable/nunito": "^5.3.1",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/msa": "^1.0.0",
+    "firebase": "^13.5.1",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.96.0",
     "pdfjs-dist": "^6.5.438",

@@ -25,7 +25,8 @@ import {
 import "@fontsource-variable/nunito";
 import "./styles.css";
 import "./nic.css";
-import { readVault, storeVault, persist, downloadBackup } from "./storage";
+import { readLegacy, persist, downloadBackup } from "./storage";
+import { Teacher } from "./Teacher";
 import { ImportList } from "./ImportList";
 import { Note } from "./Note";
 import {
@@ -49,10 +50,7 @@ import {
   codesOnly,
   labelClass,
   revoke,
-  sample,
-  credentials,
   unlock,
-  demoKey,
   dueLabel,
 } from "./data";
 
@@ -106,18 +104,8 @@ function Modal({ title, close, children, saving = false }) {
     </dialog>
   );
 }
-async function initial() {
-  if (await readVault()) return null;
-  if (sessionStorage.getItem(demoKey)) {
-    const data = JSON.parse(sessionStorage.getItem(demoKey));
-    return { ...data, classes: data.classes.map(codesOnly) };
-  }
-  const data = sample();
-  sessionStorage.setItem(demoKey, JSON.stringify(data));
-  return data;
-}
-function App() {
-  const [data, setData] = useState(undefined);
+function App({ session, onLock }) {
+  const [data, setData] = useState(session.data);
   const [importing, setImporting] = useState(false);
   const [roster, setRoster] = useState(null);
   const [labelIds, setLabelIds] = useState(undefined);
@@ -127,9 +115,6 @@ function App() {
   const [mode, setMode] = useState("Overdue");
   const [detail, setDetail] = useState(false);
   useEffect(() => {
-    initial()
-      .then(setData)
-      .catch(() => warn("Can’t open saved classes. Check browser storage."));
     const refresh = () => setToday(day());
     const timer = setInterval(refresh, 15000);
     window.addEventListener("pageshow", refresh);
@@ -146,8 +131,7 @@ function App() {
   const [error, fail] = useState(""),
     [busy, wait] = useState(false),
     [warning, warn] = useState("");
-  const auth = useRef(null),
-    writes = useRef(Promise.resolve()),
+  const writes = useRef(Promise.resolve()),
     liveScan = useRef(false);
   const raw = data?.classes.find((c) => c.id === data.active);
   const cls = raw && labelClass(raw, data.demo);
@@ -173,7 +157,8 @@ function App() {
   }
   function update(next) {
     setData(next);
-    const key = auth.current;
+    if (next.demo) return;
+    const key = session.key;
     setSaving(true);
     const commit = writes.current
       .then(() => persist(next, key))
@@ -239,15 +224,13 @@ function App() {
   }
 
   // Only show stickers for IDs that were successfully committed.
-  async function saveClass(next, added, password) {
+  async function saveClass(next, added) {
     wait(true);
     try {
       await writes.current;
-      const login = data.demo ? await credentials(password) : auth.current;
-      if (data.demo && (await readVault())) throw Error();
-      await persist(next, login);
+      if (!session.active()) return;
+      await persist(next, session.key, { first: !!data.demo });
       if (data.demo) navigator.storage?.persist?.().catch(() => {});
-      auth.current = login;
       failedWrite.current = false;
       warn("");
       setData(next);
@@ -286,13 +269,10 @@ function App() {
         )
       )
         return fail("Choose a different class name.");
-      if (data.demo && fields.password !== fields.confirm)
-        return fail("Passwords don’t match.");
       c.displayNames = importedNames(c.students);
       await saveClass(
         { classes: data.demo ? [c] : [...data.classes, c], active: c.id },
         c.students,
-        fields.password,
       );
     } else if (modal === "add") {
       const start = raw.lastNumber || raw.students.length;
@@ -330,21 +310,32 @@ function App() {
     } else {
       wait(true);
       try {
-        const stored =
-          modal === "restore" ? await fields.file.text() : await readVault();
-        const result = await unlock(fields.password, stored);
-        if (modal === "restore") {
-          await writes.current;
-          await storeVault(stored);
-        }
-        auth.current = result.auth;
-        setData({
+        const legacy = modal === "legacy";
+        const stored = legacy ? await readLegacy() : await fields.file.text();
+        // Version-one exports predate accounts. An owner-bound export must
+        // authenticate with the current UID, even if passwords are identical.
+        const owner = JSON.parse(stored).owner;
+        if (owner !== undefined && owner !== session.uid) throw Error();
+        const result = await unlock(fields.password, stored, owner);
+        if (!session.active()) return;
+        const restored = {
           ...result.data,
           classes: result.data.classes.map(privateRoster),
+        };
+        await writes.current;
+        if (!session.active()) return;
+        await persist(restored, session.key, {
+          first: !!data.demo,
+          legacy: legacy ? stored : null,
         });
+        setData(restored);
         nav(0);
       } catch {
-        fail("Check the teacher password and backup file.");
+        fail(
+          legacy
+            ? "Check the original workspace password."
+            : "Check the backup password and make sure this is your own backup.",
+        );
       } finally {
         wait(false);
       }
@@ -362,7 +353,7 @@ function App() {
         await writes.current;
         if (failedWrite.current) return fail("Retry saving before backing up.");
         try {
-          await downloadBackup();
+          await downloadBackup(session.uid, session.active);
         } catch {
           warn("Backup failed. Check device storage.");
         }
@@ -384,74 +375,42 @@ function App() {
       Restore backup
     </button>
   );
-  const restoreForm = modal === "restore" && (
-    <Modal title="Restore teacher workspace" close={close}>
+  const legacy = modal === "legacy";
+  const restoreForm = (legacy || modal === "restore") && (
+    <Modal
+      title={legacy ? "Link saved classes" : "Restore teacher workspace"}
+      close={close}
+      saving={busy}
+    >
       <form onSubmit={submit}>
+        {legacy ? (
+          <p>
+            Only link your own classes to {session.email}. Enter the original
+            workspace password.
+          </p>
+        ) : (
+          <label>
+            NicEdu backup
+            <input type="file" name="file" accept=".json" required />
+          </label>
+        )}
         <label>
-          NicEdu backup
-          <input type="file" name="file" accept=".json" required />
-        </label>
-        <label>
-          Backup password
+          {legacy ? "Workspace password" : "Password when backed up"}
           <input name="password" type="password" required />
         </label>
         {!data?.demo && (
           <label className="confirm">
             <input type="checkbox" required />
-            Replace the workspace on this browser with this backup.
+            Replace my classes on this device with this backup.
           </label>
         )}
         {feedback}
         <button className="primary" disabled={busy}>
-          Restore workspace
+          {legacy ? "Link my classes" : "Restore workspace"}
         </button>
       </form>
     </Modal>
   );
-  if (data === undefined)
-    return (
-      <main className="lock-screen">
-        <section className="panel">
-          <Brand />
-          {warning && (
-            <>
-              <p role="alert">{warning}</p>
-              <button className="secondary" onClick={() => location.reload()}>
-                Retry
-              </button>
-            </>
-          )}
-        </section>
-      </main>
-    );
-  if (!data)
-    return (
-      <main className="lock-screen">
-        <section className="panel">
-          <Brand />
-          <img src="./pip.webp" className="little" alt="" />
-          <h2>Teacher or tutor</h2>
-          <form onSubmit={submit}>
-            <label>
-              Workspace password
-              <input
-                type="password"
-                autoComplete="current-password"
-                name="password"
-                required
-              />
-            </label>
-            {!modal && feedback}
-            <button disabled={busy} className="primary">
-              <LockKeyhole />
-              Unlock workspace
-            </button>
-          </form>
-          {restore}
-        </section>
-        {restoreForm}
-      </main>
-    );
   const addButton = (
     <button className="primary" onClick={() => open("new")}>
       <Plus />
@@ -560,6 +519,12 @@ function App() {
         </div>
       </header>
       <main className="wrap desk">
+        {data.demo && session.legacy && (
+          <button className="secondary" onClick={() => open("legacy")}>
+            <LockKeyhole />
+            Link saved classes
+          </button>
+        )}
         {warning && (
           <p role="alert" className="error">
             {warning}{" "}
@@ -694,7 +659,7 @@ function App() {
         <footer>
           {data.demo ? (
             <>
-              <span>Demo · Notes clear on reload</span>
+              <span>Demo · Changes aren’t saved</span>
               <button className="link" onClick={() => open("class")}>
                 Set up my class <ChevronRight size={16} />
               </button>
@@ -844,35 +809,29 @@ function App() {
       {modal === "account" && (
         <Modal title="Teacher workspace" close={close}>
           <div className="stack">
+            <div className="teacher-email">{session.email}</div>
             {feedback}
             {data.demo ? (
               <>
-                <p>Demo notes clear on reload. Set up a class to save them.</p>
+                <p>Set up your class to save work on this device.</p>
                 {classroom}
                 {restore}
               </>
             ) : (
               <>
-                <p>Saved here only. Back up before changing devices.</p>
+                <p>Saved on this device. Back up before changing devices.</p>
                 {backup}
-                <button
-                  className="primary"
-                  onClick={async () => {
-                    await writes.current;
-                    if (failedWrite.current) {
-                      close();
-                      return;
-                    }
-                    auth.current = null;
-                    setData(null);
-                    nav(0);
-                  }}
-                >
-                  <LockKeyhole />
-                  Lock workspace
-                </button>
+                {restore}
               </>
             )}
+            <button className="primary" onClick={onLock}>
+              <LockKeyhole />
+              Switch account
+            </button>
+            <button className="link" onClick={onLock}>
+              Sign out
+            </button>
+            <p>Locks when you leave or after 5 minutes idle.</p>
             {labels}
             <a
               className="link"
@@ -1080,32 +1039,7 @@ function App() {
                 </label>
                 {classSize}
                 {data.demo && (
-                  <>
-                    <label>
-                      Teacher password
-                      <input
-                        name="password"
-                        type="password"
-                        minLength="8"
-                        autoComplete="new-password"
-                        placeholder="At least 8 characters"
-                        required
-                      />
-                    </label>
-                    <label>
-                      Confirm password
-                      <input
-                        name="confirm"
-                        type="password"
-                        autoComplete="new-password"
-                        required
-                      />
-                    </label>
-                    <p>
-                      Saved here only. No password reset. Back up from your
-                      profile.
-                    </p>
-                  </>
+                  <p>Saved on this device under {session.email}.</p>
                 )}
               </>
             )}
@@ -1127,4 +1061,6 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  <Teacher Brand={Brand} Workspace={App} />,
+);

@@ -1,16 +1,15 @@
+import { openApp, login } from "./teacher.js";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 const click = (p, name) => p.getByRole("button", { name, exact: true }).click();
-const password = "Class passphrase";
+
 async function setup(p) {
-  await p.goto("./");
+  await openApp(p);
   await p.locator(".class-picker").click();
   await p.locator("dialog").getByText("Set up my class").click();
   await expect(p.locator("textarea")).toHaveCount(0);
   await p.locator("[name=name]").fill("Class 5");
   await p.locator("[name=count]").fill("2");
-  await p.locator("[name=password]").fill(password);
-  await p.locator("[name=confirm]").fill(password);
   await p.locator("[name=approved]").check();
   await click(p, "Create class");
   await click(p, "New homework");
@@ -23,8 +22,7 @@ async function reopen(p) {
   const next = await p.context().newPage();
   await next.goto(p.url());
   await p.close();
-  await next.locator("input[name=password]").fill(password);
-  await click(next, "Unlock workspace");
+  await login(next);
   return next;
 }
 test("QR-only class, work photos, withdrawal and history survive reopening", async ({
@@ -55,7 +53,7 @@ test("QR-only class, work photos, withdrawal and history survive reopening", asy
   await click(p, "Confirm 1 chop given");
   await click(p, "Close review");
   await click(p, "Teacher workspace");
-  await click(p, "Lock workspace");
+  await click(p, "Sign out");
   p = await reopen(p);
   await expect(p.locator(".follow-row")).toHaveCount(1);
   await p.locator(".switch button").last().click();
@@ -69,7 +67,7 @@ test("QR-only class, work photos, withdrawal and history survive reopening", asy
   await click(p, "Withdraw photo permission");
   await click(p, "Confirm deletion");
   await click(p, "Teacher workspace");
-  await click(p, "Lock workspace");
+  await click(p, "Sign out");
   p = await reopen(p);
   await p.locator(".switch button").last().click();
   await p.locator(".follow-row").click();
@@ -85,7 +83,7 @@ test("iPad overdue ordering, per-pupil drill down and subject categories", async
   page: p,
 }) => {
   await p.setViewportSize({ width: 834, height: 1194 });
-  await p.goto("./");
+  await openApp(p);
   await expect(p.locator(".follow-row").first()).toContainText("7 days");
   await p.locator(".follow-row").first().click();
   await expect(p.locator("dialog .list-item")).toHaveCount(2);
@@ -121,7 +119,7 @@ test("optional nicknames persist after lock, stay off QR labels and can be remov
   await p.locator(".alias-fields input").first().fill("Amin R.");
   await click(p, "Save names");
   await click(p, "Teacher workspace");
-  await click(p, "Lock workspace");
+  await click(p, "Sign out");
   p = await reopen(p);
   await expect(p.locator(".follow-row").first()).toContainText("Amin R.");
   await click(p, "Students");

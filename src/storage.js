@@ -1,4 +1,4 @@
-import { day, demoKey, encode64, encoder, vault } from "./data.js";
+import { day, encode64, encoder, vault } from "./data.js";
 
 const databaseName = "booktick.teacher";
 const storeName = "vault";
@@ -50,72 +50,65 @@ function queueWrite(write) {
   return result;
 }
 
-export async function readVault() {
+function slot(uid) {
+  if (!uid) throw Error("A signed-in teacher is required.");
+  return vault + "." + uid;
+}
+
+export async function readVault(uid) {
   await pendingWrite;
-  try {
-    if (globalThis.indexedDB) {
-      const stored = await withVaultStore("readonly", (store) =>
-        store.get(vault),
-      );
-      if (stored !== undefined) return stored;
-    }
-  } catch (error) {
-    const legacy = localStorage.getItem(vault);
-    if (legacy !== null) return legacy;
-    throw error;
-  }
-  return localStorage.getItem(vault);
+  return (
+    (await withVaultStore("readonly", (store) => store.get(slot(uid)))) ?? null
+  );
 }
 
-async function writeVault(stored) {
-  await withVaultStore("readwrite", (store) => store.put(stored, vault));
-  try {
-    localStorage.removeItem(vault);
-  } catch {
-    // The committed IndexedDB record takes precedence over any legacy copy.
-  }
+// Pre-account workspaces can only be claimed with their original password.
+export async function readLegacy() {
+  await pendingWrite;
+  return (
+    (await withVaultStore("readonly", (store) => store.get(vault))) ??
+    localStorage.getItem(vault)
+  );
 }
 
-export async function storeVault(stored) {
-  if (typeof stored !== "string" || !stored.length) {
-    throw new TypeError("Expected an encrypted workspace backup.");
-  }
-  await queueWrite(() => writeVault(stored));
-}
-
-export async function persist(data, auth) {
-  if (data.demo) {
-    const practice = {
-      ...data,
-      classes: data.classes.map((classroom) => ({
-        ...classroom,
-        assignments: classroom.assignments.map(
-          ({ notes, ...assignment }) => assignment,
-        ),
-      })),
-    };
-    sessionStorage.setItem(demoKey, JSON.stringify(practice));
-    return;
-  }
-
-  await queueWrite(async () => {
+export function persist(data, auth, { first = false, legacy } = {}) {
+  const owner = auth.uid;
+  const key = slot(owner);
+  if (data.demo) throw Error("Sample records cannot be saved");
+  return queueWrite(async () => {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const cipher = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
+      { name: "AES-GCM", iv, additionalData: encoder.encode(owner) },
       auth.key,
       encoder.encode(JSON.stringify(data)),
     );
     const stored = JSON.stringify({
+      owner,
       salt: auth.salt,
       iv: encode64(iv),
       cipher: encode64(cipher),
     });
-    await writeVault(stored);
+    await withVaultStore("readwrite", (store) => {
+      if (!legacy)
+        return first ? store.add(stored, key) : store.put(stored, key);
+      const request = store.get(vault);
+      request.onsuccess = () => {
+        if ((request.result ?? localStorage.getItem(vault)) !== legacy) {
+          store.transaction.abort();
+          return;
+        }
+        store.add(stored, key);
+        store.delete(vault);
+      };
+      return request;
+    });
+    if (legacy) localStorage.removeItem(vault);
   });
 }
 
-export async function downloadBackup() {
-  const stored = await readVault();
+export async function downloadBackup(uid, active) {
+  const stored = await readVault(uid);
+  if (!active()) return;
   if (stored === null) throw new Error("No encrypted workspace was found.");
 
   const url = URL.createObjectURL(

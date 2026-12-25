@@ -1,3 +1,4 @@
+import { openApp, login } from "./teacher.js";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 const click = (page, name) =>
@@ -20,14 +21,12 @@ test("QR label to review, late work, rescan, different homework, backup and rest
   page: p,
   browser,
 }) => {
-  await p.goto("./");
+  await openApp(p);
   await p.locator(".class-picker").click();
   await p.locator("dialog").getByText("Set up my class").click();
   await fill(p, "name", "Class 5B");
   await fill(p, "count", "2");
   await p.locator("input[name=approved]").check();
-  await fill(p, "password", password);
-  await fill(p, "confirm", password);
   await click(p, "Create class");
   await click(p, "QR labels");
   const buffer = await p.locator(".sc-label-code").first().screenshot();
@@ -70,8 +69,7 @@ test("QR label to review, late work, rescan, different homework, backup and rest
   await expect(p.locator(".stat1 strong")).toHaveText("2");
   await p.reload();
   await expect(p.locator(".lock-screen")).toBeVisible();
-  await fill(p, "password", password);
-  await click(p, "Unlock workspace");
+  await login(p);
   await click(p, "Progress");
   await expect(p.locator(".student-row").first()).toContainText("1 / 2");
   await click(p, "Teacher workspace");
@@ -81,7 +79,7 @@ test("QR label to review, late work, rescan, different homework, backup and rest
   const txt = await readFile(file, "utf8");
   expect(txt).not.toContain("Pupil 01");
   const restored = await browser.newPage();
-  await restored.goto(p.url());
+  await openApp(restored, p.context().teacher);
   await click(restored, "Teacher workspace");
   await click(restored, "Restore backup");
   await restored.locator("input[type=file]").setInputFiles({
@@ -96,7 +94,7 @@ test("QR label to review, late work, rescan, different homework, backup and rest
   await restored.close();
 });
 test("sample class filters and scanner fallback", async ({ page: p }) => {
-  await p.goto("./");
+  await openApp(p);
   await expect(p.locator(".follow-row")).toHaveCount(9);
   await click(p, "Homework");
   await p.getByText("Fractions & Decimals").click();
@@ -109,8 +107,7 @@ test("sample class filters and scanner fallback", async ({ page: p }) => {
   await click(p, "Confirm 2 chops given");
   await click(p, "Close review");
   await expect(p.locator(".student-row")).toHaveCount(5);
-  await p.reload();
-  await click(p, "Homework");
+  await p.locator(".link.back").click();
   await p.getByText("Fractions & Decimals").click();
   await expect(p.locator(".stat1 strong")).toHaveText("5");
   for (const width of [320, 375, 420, 701, 910, 1440]) {
