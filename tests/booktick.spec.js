@@ -103,7 +103,7 @@ test("sample class filters and scanner fallback", async ({ page: p }) => {
   await p.locator(".stat1").click();
   await expect(p.locator(".student-row")).toHaveCount(6);
   await click(p, "Scan homework");
-  await p.getByPlaceholder("Find pupil code").fill("03");
+  await p.getByPlaceholder("Name or code").fill("03");
   await p.locator(".sc-student").click();
   await p.keyboard.press("ArrowRight");
   await click(p, "Confirm 2 chops given");

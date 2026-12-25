@@ -39,15 +39,45 @@ export function newClass(name, count) {
     assignments: [],
   };
 }
-export function labelClass(cls) {
+const examples = [
+  "Aiden T.",
+  "Bella L.",
+  "Caleb W.",
+  "Dahlia L.",
+  "Ethan N.",
+  "Farah A.",
+  "Grace O.",
+  "Haris A.",
+  "Isabel G.",
+  "Jayden C.",
+  "Kai C.",
+  "Lily Y.",
+  "Maya K.",
+  "Noah L.",
+  "Olivia C.",
+  "Priya R.",
+  "Ryan T.",
+  "Sofia L.",
+  "Tara L.",
+  "Uma K.",
+  "Victor L.",
+  "Wei M.",
+  "Yasmin A.",
+  "Zara T.",
+];
+export function labelClass(cls, demo = false) {
   return {
     ...cls,
     students: cls.students.map(({ id, number, photoPermission }, index) => {
       const n = number || index + 1;
+      const code = "Pupil " + String(n).padStart(2, "0");
+      const alias = demo ? examples[n - 1] : cls.displayNames?.[id];
       return {
         id,
         number: n,
-        name: "Pupil " + String(n).padStart(2, "0"),
+        code,
+        alias,
+        name: alias || code,
         avatar: (n - 1) % 12,
         photoPermission,
       };
@@ -63,7 +93,15 @@ export function codesOnly(cls) {
     lastNumber: cls.lastNumber ?? cls.students.length,
   };
 }
+// Migrate legacy names into the private lookup without touching QR identifiers.
+export function privateRoster(cls) {
+  const displayNames = { ...cls.displayNames };
+  for (const s of cls.students) if (s.name) displayNames[s.id] = s.name;
+  return { ...codesOnly(cls), displayNames };
+}
 export function revoke(cls, sid, remove = false) {
+  const displayNames = { ...cls.displayNames };
+  if (remove) delete displayNames[sid];
   const students = remove
     ? cls.students.filter((s) => s.id !== sid)
     : cls.students.map((s) =>
@@ -81,7 +119,7 @@ export function revoke(cls, sid, remove = false) {
     }
     return { ...task, notes, records };
   });
-  return { ...cls, students, assignments };
+  return { ...cls, students, assignments, displayNames };
 }
 export function sample() {
   const cls = newClass("Class 3A", 24);

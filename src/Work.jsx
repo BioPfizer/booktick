@@ -260,7 +260,9 @@ export function Home({ cls, today, open, showTask, mode, setMode }) {
   const all = modes.map((m) => followups(cls, today, m));
   const selected = all[modes.indexOf(mode)];
   const list = selected.filter(({ s }) =>
-    s.name.toLowerCase().includes((query || "").trim().toLowerCase()),
+    (s.name + " " + s.code)
+      .toLowerCase()
+      .includes((query || "").trim().toLowerCase()),
   );
   if (sort === "Code") list.sort((a, b) => a.s.number - b.s.number);
   if (sort === "Most missing")
@@ -364,7 +366,7 @@ export function Home({ cls, today, open, showTask, mode, setMode }) {
                 autoFocus
                 type="search"
                 aria-label="Search students"
-                placeholder="Pupil code"
+                placeholder="Name or code"
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />

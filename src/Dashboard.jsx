@@ -91,8 +91,9 @@ export function Checklist({ cls, a, review }) {
   ];
   const list = cls.students.filter(
     (s) =>
-      s.name.toLowerCase().includes(query.trim().toLowerCase()) &&
-      match(filter, a.records[s.id]),
+      (s.name + " " + s.code)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()) && match(filter, a.records[s.id]),
   );
   return (
     <>

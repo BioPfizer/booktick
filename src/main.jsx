@@ -11,6 +11,7 @@ import {
   House,
   LockKeyhole,
   Trash2,
+  Pencil,
   Plus,
   ChevronLeft,
   ScanLine,
@@ -42,6 +43,7 @@ import {
   day,
   newClass,
   addCodes,
+  privateRoster,
   codesOnly,
   labelClass,
   revoke,
@@ -135,7 +137,7 @@ function App() {
     writes = useRef(Promise.resolve()),
     liveScan = useRef(false);
   const raw = data?.classes.find((c) => c.id === data.active);
-  const cls = raw && labelClass(raw);
+  const cls = raw && labelClass(raw, data.demo);
   const a = cls?.assignments.find((a) => a.id === cls.current);
   const eligible = cls?.students.filter(
     (s) => !a?.through || s.number <= a.through,
@@ -297,7 +299,10 @@ function App() {
           await storeVault(stored);
         }
         auth.current = result.auth;
-        setData(result.data);
+        setData({
+          ...result.data,
+          classes: result.data.classes.map(privateRoster),
+        });
         nav(0);
       } catch {
         fail("Check the teacher password and backup file.");
@@ -441,7 +446,7 @@ function App() {
         />
       </label>
       <div className="permission">
-        QR codes only. Keep names offline.{" "}
+        Names optional. QR labels show codes only.{" "}
         <a href="./permission.html" target="_blank" rel="noopener">
           Permission form
         </a>
@@ -452,39 +457,6 @@ function App() {
       </label>
     </>
   );
-  if (
-    data.classes.some((c) => c.students.some((s) => Object.hasOwn(s, "name")))
-  )
-    return (
-      <main className="lock-screen">
-        <section className="panel">
-          <Brand />
-          <h2>Switch to QR codes</h2>
-          <p>
-            This older class has names. Replace them with numbered labels and
-            keep progress and QR codes. Save a backup first if needed.
-          </p>
-          {backup}
-          <button
-            className="primary"
-            onClick={() =>
-              update({ ...data, classes: data.classes.map(codesOnly) })
-            }
-          >
-            Remove names &amp; continue
-          </button>
-          <button
-            className="link"
-            onClick={() => {
-              auth.current = null;
-              setData(null);
-            }}
-          >
-            Lock
-          </button>
-        </section>
-      </main>
-    );
   const tabsUI = (
     <nav>
       {tabs.map(([name, Icon], i) => (
@@ -604,6 +576,14 @@ function App() {
           ))}
         {tab === 2 && (
           <section className="panel list">
+            {!data.demo && cls.students.length > 0 && (
+              <div className="name-tool">
+                <button className="link" onClick={() => open("names")}>
+                  <Pencil size={17} />
+                  Edit names
+                </button>
+              </div>
+            )}
             {cls.students.map((s) => (
               <button
                 key={s.id}
@@ -614,7 +594,10 @@ function App() {
                 }}
               >
                 <Pal student={s} />
-                <b className="grow">{s.name}</b>
+                <b className="grow">
+                  {s.name}
+                  {s.alias && <small>{s.code}</small>}
+                </b>
                 <ChevronRight />
               </button>
             ))}
@@ -794,6 +777,54 @@ function App() {
         </Modal>
       )}
       {restoreForm}
+      {modal === "names" && !data.demo && (
+        <Modal title="Display names" close={close}>
+          <form
+            autoComplete="off"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fields = new FormData(e.currentTarget);
+              const displayNames = {};
+              const seen = new Set();
+              for (const s of cls.students) {
+                const alias = String(fields.get(s.id) || "").trim();
+                const label = (alias || s.code).toLocaleLowerCase();
+                if (seen.has(label))
+                  return fail("Use an initial to tell pupils apart.");
+                seen.add(label);
+                if (alias) displayNames[s.id] = alias;
+              }
+              change({ displayNames });
+              close();
+            }}
+          >
+            <p>
+              Use a first name or nickname. Leave blank for the code. Names stay
+              in this workspace and its encrypted backups.
+            </p>
+            <div className="alias-fields">
+              {cls.students.map((s) => (
+                <label key={s.id}>
+                  {s.code}
+                  <input
+                    name={s.id}
+                    defaultValue={s.alias || ""}
+                    placeholder="Nickname"
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={65}
+                  />
+                </label>
+              ))}
+            </div>
+            {feedback}
+            <button className="primary">
+              <Check />
+              Save names
+            </button>
+          </form>
+        </Modal>
+      )}
       {modal === "history" && (
         <Modal title={student.name} close={close}>
           {cls.assignments

@@ -39,13 +39,11 @@ test("QR-only class, work photos, withdrawal and history survive reopening", asy
   await p.locator(".nt-field textarea").fill("Finish question 2");
   await p.locator(".nt-dialog input[type=checkbox]").check();
   await expect(p.getByRole("button", { name: "Take photo" })).toBeEnabled();
-  await p
-    .locator("input[capture=environment]")
-    .setInputFiles({
-      name: "work.png",
-      mimeType: "image/png",
-      buffer: await readFile("public/apple-touch-icon.png"),
-    });
+  await p.locator("input[capture=environment]").setInputFiles({
+    name: "work.png",
+    mimeType: "image/png",
+    buffer: await readFile("public/apple-touch-icon.png"),
+  });
   await expect(p.locator(".nt-preview img")).toBeVisible();
   await click(p, "Save note");
   await click(p, "Close review");
@@ -96,7 +94,7 @@ test("iPad overdue ordering, per-pupil drill down and subject categories", async
   await click(p, "Confirm 2 chops given");
   await click(p, "Close review");
   await expect(
-    p.locator(".follow-row").filter({ hasText: "Pupil 03" }),
+    p.locator(".follow-row").filter({ hasText: "Caleb W." }),
   ).toContainText("3 days");
   await p.locator(".switch button").nth(1).click();
   await expect(p.locator(".follow-row")).toHaveCount(6);
@@ -108,4 +106,35 @@ test("iPad overdue ordering, per-pupil drill down and subject categories", async
   await p.setViewportSize({ width: 1194, height: 834 });
   await p.locator(".hw-list .list-item").click();
   await expect(p.locator(".student-row")).toHaveCount(24);
+});
+
+test("optional nicknames persist after lock, stay off QR labels and can be removed", async ({
+  page,
+}) => {
+  let p = page;
+  await setup(p);
+  await click(p, "Students");
+  await click(p, "Print QR labels");
+  const qr = await p.locator(".sc-label-code path").first().getAttribute("d");
+  await p.keyboard.press("Escape");
+  await click(p, "Edit names");
+  await p.locator(".alias-fields input").first().fill("Amin R.");
+  await click(p, "Save names");
+  await click(p, "Teacher workspace");
+  await click(p, "Lock workspace");
+  p = await reopen(p);
+  await expect(p.locator(".follow-row").first()).toContainText("Amin R.");
+  await click(p, "Students");
+  await click(p, "Print QR labels");
+  await expect(p.locator(".sc-label").first()).toHaveText("Pupil 01");
+  await expect(p.locator(".sc-label-code path").first()).toHaveAttribute(
+    "d",
+    qr,
+  );
+  await p.keyboard.press("Escape");
+  await click(p, "Edit names");
+  await p.locator(".alias-fields input").first().fill("");
+  await click(p, "Save names");
+  await click(p, "Home");
+  await expect(p.locator(".follow-row").first()).toContainText("Pupil 01");
 });

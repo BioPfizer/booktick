@@ -377,7 +377,7 @@ export function Scanner({
 
   const searchWords = normalizeName(query).trim().split(/\s+/).filter(Boolean);
   const matches = students.filter((student) => {
-    const name = normalizeName(student.name);
+    const name = normalizeName(student.name + " " + student.code);
     return searchWords.every((word) => name.includes(word));
   });
   const context = [assignment?.subject, assignment?.title]
@@ -461,13 +461,13 @@ export function Scanner({
         )}
 
         <section className="sc-lookup" aria-label="Student lookup">
-          <h3>Choose a code</h3>
+          <h3>Find a pupil</h3>
           <label className="sc-search">
             <Search size={18} aria-hidden="true" />
             <input
               type="search"
-              aria-label="Find pupil code"
-              placeholder="Find pupil code"
+              aria-label="Name or code"
+              placeholder="Name or code"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -481,7 +481,10 @@ export function Scanner({
                     className="sc-student"
                     onClick={() => selectStudent(student.id)}
                   >
-                    <span>{student.name}</span>
+                    <span>
+                      {student.name}
+                      {student.alias ? " · " + student.code : ""}
+                    </span>
                     <ChevronRight size={18} aria-hidden="true" />
                   </button>
                 </li>
@@ -560,7 +563,7 @@ export function Labels({ students, className, onClose }) {
               {students.map((student) => (
                 <li className="sc-label" key={student.id}>
                   <LabelCode studentId={student.id} />
-                  <span>{student.name}</span>
+                  <span>{student.code}</span>
                 </li>
               ))}
             </ul>
