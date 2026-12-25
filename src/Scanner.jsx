@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import {
   Camera,
@@ -454,13 +461,13 @@ export function Scanner({
         )}
 
         <section className="sc-lookup" aria-label="Student lookup">
-          <h3>Find a student</h3>
+          <h3>Choose a code</h3>
           <label className="sc-search">
             <Search size={18} aria-hidden="true" />
             <input
               type="search"
-              aria-label="Search student names"
-              placeholder="Search student names"
+              aria-label="Find pupil code"
+              placeholder="Find pupil code"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />

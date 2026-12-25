@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ms">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NicEdu · Borang kebenaran ibu bapa atau penjaga</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #193654;
+        --muted: #405a70;
+        --accent: #126db3;
+        --line: #bed4e4;
+        --surface: #f1f8fd;
+        font-family: system-ui, "Segoe UI", Arial, sans-serif;
+        color: var(--ink);
+        background: #e8f4fc;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+      body { margin: 0; }
+      h1, h2, p { margin: 0; }
+
+      .toolbar, .paper {
+        max-width: 210mm;
+        margin-inline: auto;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-block: 20px 12px;
+        padding-inline: 4px;
+        color: var(--muted);
+        font-size: .83rem;
+        font-weight: 650;
+      }
+
+      .print-button {
+        flex-shrink: 0;
+        min-height: 44px;
+        padding: 8px 16px;
+        border: 0;
+        border-radius: 10px;
+        background: #126db3;
+        color: white;
+        font: inherit;
+        font-weight: 750;
+        cursor: pointer;
+      }
+
+      .print-button:hover { background: #0c5792; }
+      .print-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+      .paper {
+        margin-bottom: 28px;
+        padding: 10mm 12mm 11mm;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: white;
+        box-shadow: 0 12px 34px rgb(25 54 84 / 9%);
+        font-size: .91rem;
+        line-height: 1.45;
+      }
+
+      .heading {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 14px;
+        padding-bottom: 13px;
+        border-bottom: 2px solid var(--accent);
+      }
+
+      h1 {
+        font-size: clamp(1.24rem, 4vw, 1.68rem);
+        font-weight: 800;
+        line-height: 1.18;
+        letter-spacing: -.026em;
+      }
+
+      .heading p, .en { color: var(--muted); }
+      .heading p { margin-top: 4px; font-weight: 625; }
+      .brand { color: var(--accent); font-size: 1.13rem; font-weight: 850; letter-spacing: -.04em; }
+      .instructions { margin-top: 9px; font-size: .83rem; }
+
+      .fields {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 10px 20px;
+        margin-block: 14px;
+      }
+
+      .field { min-width: 0; }
+      .field-wide { grid-column: 1 / -1; }
+      .field-label { font-size: .82rem; font-weight: 750; }
+      .field-label .en { display: block; font-size: .79rem; font-weight: 550; }
+      .write-line { min-height: 5.5mm; border-bottom: 1px solid #7c93a5; }
+
+      .section {
+        padding: 12px 0;
+        border-top: 1px solid var(--line);
+        break-inside: avoid;
+      }
+
+      h2 {
+        margin-bottom: 5px;
+        font-size: .98rem;
+        line-height: 1.25;
+      }
+
+      h2 .en { font-weight: 650; }
+      .translation { margin-top: 3px; }
+
+      .choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px 22px;
+        margin-top: 8px;
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: var(--surface);
+      }
+
+      .choice { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
+      .box { width: 13px; height: 13px; border: 1.35px solid currentColor; }
+
+      .signoff {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr .56fr;
+        gap: 14px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        break-inside: avoid;
+      }
+
+      .signoff .write-line { min-height: 10mm; }
+
+      @media screen and (max-width: 850px) {
+        .toolbar, .paper { margin-inline: 14px; }
+      }
+
+      @media screen and (max-width: 520px) {
+        .paper { padding: 15px 16px 20px; }
+        .heading { flex-direction: column-reverse; gap: 4px; }
+        .fields, .signoff { grid-template-columns: 1fr; }
+        .field-wide { grid-column: auto; }
+      }
+
+      @page { size: A4 portrait; margin: 13mm 14mm; }
+
+      @media print {
+        :root { --ink: #181818; --muted: #303030; --accent: #181818; --line: #b9b9b9; }
+        html, body { background: white; }
+        .toolbar { display: none; }
+        .paper { max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; font-size: 10pt; line-height: 1.35; }
+        .heading { padding-bottom: 3mm; }
+        h1 { font-size: 16pt; }
+        .brand { font-size: 12pt; }
+        .fields { margin-block: 3mm; row-gap: 2mm; }
+        .field-label { font-size: 9pt; }
+        .field-label .en { font-size: 8.5pt; }
+        .write-line { border-color: #555; }
+        .section { padding: 2.8mm 0; }
+        h2 { font-size: 11pt; }
+        .choices { margin-top: 1.8mm; padding: 1.2mm 2.2mm; background: white; }
+        .signoff { padding-top: 2.5mm; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <p>Untuk semakan sekolah atau pusat tuisyen <span lang="en">· For school or tuition centre review</span></p>
+      <button type="button" class="print-button">Cetak A4 <span lang="en">· Print A4</span></button>
+    </div>
+
+    <main class="paper">
+      <header class="heading">
+        <div>
+          <h1>Borang kebenaran ibu bapa atau penjaga</h1>
+          <p lang="en">Parent or guardian consent form</p>
+        </div>
+        <span class="brand">NicEdu</span>
+      </header>
+
+      <p class="instructions">
+        Tandakan satu pilihan dalam setiap bahagian dan pulangkan borang kepada wakil di bawah.
+        <span class="en" lang="en">Mark one choice in each section and return the form to the contact below.</span>
+      </p>
+
+      <section class="fields" aria-label="Maklumat tempat pembelajaran dan murid">
+        <div class="field">
+          <p class="field-label">Nama sekolah atau pusat tuisyen <span class="en" lang="en">School or tuition centre name</span></p>
+          <div class="write-line" aria-hidden="true"></div>
+        </div>
+        <div class="field">
+          <p class="field-label">Kelas <span class="en" lang="en">Class</span></p>
+          <div class="write-line" aria-hidden="true"></div>
+        </div>
+        <div class="field">
+          <p class="field-label">Kod murid yang diberikan <span class="en" lang="en">Assigned student code</span></p>
+          <div class="write-line" aria-hidden="true"></div>
+        </div>
+        <div class="field">
+          <p class="field-label">Tarikh akhir simpanan rekod dan sandaran <span class="en" lang="en">Retention end date for records and backups</span></p>
+          <div class="write-line" aria-hidden="true"></div>
+        </div>
+        <div class="field field-wide">
+          <p class="field-label">Nama wakil sekolah atau pusat tuisyen dan nombor telefon atau e-mel <span class="en" lang="en">School or tuition centre contact name and phone number or email</span></p>
+          <div class="write-line" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Rekod kerja rumah <span class="en" lang="en">· Homework records</span></h2>
+        <p>NicEdu membantu guru atau guru tuisyen merekod semakan kerja rumah dan memantau kemajuan murid. Rekod disimpan dalam pelayar pada peranti guru atau guru tuisyen. Rekod dan fail sandaran disulitkan. Akses terhad kepada guru atau guru tuisyen yang dibenarkan.</p>
+        <p class="en translation" lang="en">NicEdu helps a teacher or tutor record homework reviews and track student progress. The records stay in the browser on the teacher’s or tutor’s device. Stored records and backup files are encrypted. Only an authorised teacher or tutor may access them.</p>
+        <div class="choices" role="group" aria-label="Kebenaran rekod kerja rumah">
+          <span class="choice"><span class="box" aria-hidden="true"></span>Ya, saya benarkan <span class="en" lang="en">· Yes, I agree</span></span>
+          <span class="choice"><span class="box" aria-hidden="true"></span>Tidak <span class="en" lang="en">· No</span></span>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Gambar hasil kerja murid (pilihan) <span class="en" lang="en">· Photos of student work (optional)</span></h2>
+        <p>Pilihan ini berasingan. Jika dibenarkan, guru atau guru tuisyen hanya mengambil gambar hasil kerja untuk semakan. Wajah, nama dan nombor pengenalan tidak boleh kelihatan. Gambar tidak dikongsi kepada umum.</p>
+        <p class="en translation" lang="en">This is a separate choice. If allowed, the teacher or tutor photographs only the work for review. Keep faces, names and identification numbers out of the photo. Photos are never shared publicly.</p>
+        <div class="choices" role="group" aria-label="Kebenaran gambar hasil kerja murid">
+          <span class="choice"><span class="box" aria-hidden="true"></span>Ya, saya benarkan <span class="en" lang="en">· Yes, I agree</span></span>
+          <span class="choice"><span class="box" aria-hidden="true"></span>Tidak <span class="en" lang="en">· No</span></span>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Pilihan lain dan penarikan balik kebenaran <span class="en" lang="en">· Alternatives and withdrawal</span></h2>
+        <p>Hubungi wakil di atas untuk menarik balik kebenaran dan membincangkan rekod yang telah disimpan. Jika rekod NicEdu tidak dibenarkan, guru atau guru tuisyen menggunakan kaedah semakan biasa. Jika gambar tidak dibenarkan, semakan diteruskan tanpa gambar.</p>
+        <p class="en translation" lang="en">Contact the person above to withdraw permission and discuss records already held. If you decline NicEdu records, the teacher or tutor will use the usual homework review process. If you decline photos, review continues without photos.</p>
+      </section>
+
+      <section class="signoff" aria-label="Tandatangan ibu bapa atau penjaga">
+        <div class="field">
+          <p class="field-label">Nama ibu bapa atau penjaga <span class="en" lang="en">Parent or guardian name</span></p>
+          <div class="write-line" aria-hidden="true"></div>
+        </div>
+        <div class="field">
+          <p class="field-label">Tandatangan <span class="en" lang="en">Signature</span></p>
+          <div class="write-line" aria-hidden="true"></div>
+        </div>
+        <div class="field">
+          <p class="field-label">Tarikh <span class="en" lang="en">Date</span></p>
+          <div class="write-line" aria-hidden="true"></div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      document.querySelector(".print-button").addEventListener("click", () => window.print());
+    </script>
+  </body>
+</html>

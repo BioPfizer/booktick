@@ -11,9 +11,11 @@ import {
   ScanLine,
   Sparkles,
   Star,
+  StickyNote,
   Undo2,
   X,
 } from "lucide-react";
+import { Note } from "./Note";
 import "./review.css";
 
 const choices = {
@@ -97,12 +99,15 @@ export function Review({
   onClose,
   onNext,
   avatar,
+  note,
+  onNote,
 }) {
   const [showResult, setShowResult] = useState(() => chopBalance(record) > 0);
   const [lateOverride, setLateOverride] = useState(null);
   const [undo, setUndo] = useState(null);
   const [drag, setDrag] = useState(null);
   const [stampConfirmed, setStampConfirmed] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const pointer = useRef(null);
   const dialog = useRef(null);
   const owed = chopBalance(record);
@@ -111,6 +116,7 @@ export function Review({
   const late =
     record?.late ?? lateOverride ?? localDay(new Date()) > assignment.due;
   const direction = drag ? swipeChoice(drag.x, drag.y, 24) : null;
+  const hasNote = Boolean(note?.text || note?.photo);
 
   useLayoutEffect(() => {
     const previousFocus = document.activeElement;
@@ -273,17 +279,33 @@ export function Review({
               <CalendarDays size={15} aria-hidden="true" /> Due{" "}
               {dueLabel(assignment.due)}
             </span>
-            <button
-              type="button"
-              className="rv-late"
-              aria-label="Mark as late"
-              aria-pressed={late}
-              onClick={toggleLate}
-            >
-              <Clock3 size={15} aria-hidden="true" />{" "}
-              {late ? "Late" : "On time"}
-              <span className="rv-toggle" aria-hidden="true" />
-            </button>
+            <div className="rv-meta-actions">
+              <button
+                type="button"
+                className="rv-late"
+                aria-label="Mark as late"
+                aria-pressed={late}
+                onClick={toggleLate}
+              >
+                <Clock3 size={15} aria-hidden="true" />{" "}
+                {late ? "Late" : "On time"}
+                <span className="rv-toggle" aria-hidden="true" />
+              </button>
+              {onNote && (
+                <button
+                  type="button"
+                  className="rv-note"
+                  aria-label={hasNote ? "Edit note" : "Add note"}
+                  aria-haspopup="dialog"
+                  onClick={() => setNoteOpen(true)}
+                >
+                  <StickyNote size={16} aria-hidden="true" /> Note
+                  {hasNote && (
+                    <span className="rv-note-dot" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+            </div>
           </div>
 
           {showResult ? (
@@ -466,6 +488,15 @@ export function Review({
           )}
         </div>
       </section>
+      {noteOpen && (
+        <Note
+          note={note}
+          onSave={onNote}
+          onClose={() => setNoteOpen(false)}
+          student={student}
+          assignment={assignment}
+        />
+      )}
     </div>,
     document.body,
   );

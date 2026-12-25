@@ -1,35 +1,41 @@
-# BookTick
+# NicEdu
 
-BookTick helps a teacher collect paper homework and exercise books. Students need only their printed QR labels.
+[Open NicEdu](https://biopfizer.github.io/booktick/) · [Print a draft permission form in Malay and English](https://biopfizer.github.io/booktick/permission.html)
 
-## Classroom routine
+A teacher or tutor uses NicEdu to track paper homework. Pupils need no app or account. The original Pages address and QR format are retained for existing classes.
 
-1. Open the class picker and choose **Set up my class**. The sample class is for practice and lasts for the current tab.
-2. Enter the class name and one student per line. Choose a teacher password.
-3. From **Students**, print QR labels. Use the same student label on each of their books or worksheets.
-4. Choose **New homework**, then set the title, subject and due date. Verify the selected class and assignment before collecting books.
-5. Select **Scan homework**. Start the camera, upload a photo of a QR code, or find a student by name.
-6. Swipe or select the outcome. Confirm physical chops after you stamp the book.
+## Get started
 
-| Gesture | Review | Total earned |
+1. Tap **Class 3A → Set up my class**. Use a class label and the count of pupils whose work you have permission to track. Set a password. The sample class is temporary.
+2. Tap **Students → Print QR labels**. Put the same pupil's code on each of their books or worksheets. Keep any link between numbered labels and real identities outside the app.
+3. Tap **New homework**, choose a subject and category, and set the date. For example, select **English → Essay 1**. Use **+ Other** for a custom subject or category.
+4. Tap **Scan** and pick an assignment. Use the camera, a QR image, or a numbered label. A scan opens the review card. Confirm chops after physically stamping the book.
+
+| Swipe | Review | Total chops |
 | --- | --- | --- |
-| Left | Submitted, awaiting review | 1 |
+| Left | Submitted | 1 |
 | Up | Completed | 1 |
 | Right | All correct | 2 |
 
-Unsubmitted students stay on the missing list. The app calculates lateness at first submission after the local due day. Tap the timing switch to override it. Late work earns the same chops. A confirmed chop stays on record if you regrade a book. Use the **Chops to give** filter to find outstanding stamps. A purple dot next to a reward marks a pending physical chop.
+Home lists each missing pupil code once, oldest first. Tap a row to see all its missing items. Day counts use local calendar dates. Today is separate. A late submission leaves Home, retains the late flag in Homework, and earns the same chops. Change the timing switch if needed. A purple dot marks a chop still to give.
 
-## Storage
+Use **Note** on the review card for reminders or an optional page photo. Find these under **Home → Notes**. Notes do not submit work or award chops.
 
-The public site contains fictional examples. A teacher workspace is password protected on one browser profile. It uses Web Crypto with PBKDF2 and AES-GCM to encrypt local records. There are no student accounts, server logins, cloud synchronization or password recovery. QR codes encode a random student ID. Camera frames and student records stay in the browser.
+## Privacy and continuity
 
-Use a trusted device and one tab at a time. Lock the workspace from the teacher avatar when finished. Download an encrypted backup regularly. Restoring a backup replaces the current workspace. Browser storage can be lost when clearing site data or leaving private browsing. This prototype does not verify school affiliation.
+- New rosters store a random ID and a number. Display labels and avatars are generated on the device. These records are pseudonymous. Anyone who can link a code to a pupil may be able to identify them.
+- Before using real work, confirm school or centre approval and any required guardian permissions. The printable form is a draft for the organisation to review. Keep completed forms offline. The in-app checkbox records the adult's confirmation, not a guardian signature.
+- Keep names, faces, national IDs and sensitive details out of labels, titles, notes and photos. Capture only written work. The app resizes and re-encodes images. A camera or photo library may retain a separate copy.
+- Use **Students → pupil code → Permissions** to withdraw photo permission and remove that pupil's work photos or remove all records for the code. Set a retention date with the school and remove records when due. Manage previous backups and original photos separately. Restoring an old backup can reintroduce deleted records.
+- Real classes are encrypted locally using Web Crypto, PBKDF2 and AES-GCM. There is no cloud sync, server login or password recovery. Use a trusted device and a single tab. Lock the workspace in the profile menu. Access is controlled by the local password. The public demo does not verify teacher credentials.
+- Use **Profile → Save encrypted backup** regularly. Keep the file and password separate. Clearing site data, private browsing, browser eviction or losing the device may remove local records. To move devices, restore the backup on the destination. Restoring replaces the destination workspace.
+- The old local vault and encrypted backups can be opened. A named legacy roster requires an explicit choice to remove names before continuing. QR IDs stay unchanged. Check old labels for printed names before reuse.
+- No analytics or pupil data uploads are built in. The host serves static files. Review the hosting origin, device controls, data sharing and service-provider arrangements with the organisation before a deployment with real data.
 
 ## Development
 
-With Node.js 24, run `npm ci`, then `npm run dev`. For a production build use `npm run build`. Camera access requires HTTPS or localhost.
+Use Node.js 24 and run `npm ci` followed by `npm run dev`. Camera access needs HTTPS or localhost. Build with `npm run build`.
 
-Run `npx playwright install chromium`, then `npm test`. Set BROWSER_CHANNEL to chrome to use an installed Chrome browser. Set APP_URL to run the same isolated browser checks against a deployment.
+Install Playwright browsers with `npx playwright install chromium webkit` and run `npm test`. Set WEBKIT=1 for WebKit or BROWSER_CHANNEL=chrome for Chrome. APP_URL can target a deployed copy. Tests use isolated browser contexts with artificial data.
 
-GitHub Pages serves the build from the main branch via the included workflow.
-
+GitHub Pages builds from main using the repository workflow.

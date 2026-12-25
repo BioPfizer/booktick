@@ -1,25 +1,19 @@
 import { useState } from "react";
 import {
-  BookOpen,
-  CalendarDays,
+  StickyNote,
   Check,
   ChevronDown,
   ChevronRight,
   CircleCheck,
   Clock3,
   Minus,
-  Plus,
-  ScanLine,
   Search,
   SlidersHorizontal,
   Star,
-  X,
-  School,
-  UsersRound,
   Stamp,
   ListChecks,
 } from "lucide-react";
-import { dueLabel, earned, pending, pretty } from "./data";
+import { earned, pending } from "./data";
 
 export const url = (s) => "./pal" + s.avatar + ".webp";
 export function Pal({ student: s }) {
@@ -29,113 +23,6 @@ export function Pal({ student: s }) {
     </span>
   );
 }
-function Sky() {
-  return (
-    <div className="sky" aria-hidden="true">
-      <svg
-        className="scenery"
-        viewBox="0 0 1160 235"
-        preserveAspectRatio="none"
-      >
-        <defs>
-          <linearGradient id="cloud" x1="0" x2="0" y1="0" y2="1">
-            <stop stopColor="white" />
-            <stop offset="1" stopColor="#edfaff" />
-          </linearGradient>
-        </defs>
-        <g fill="white" opacity=".37">
-          <path d="M1080 70a19 19 0 0 1 22-17 35 35 0 0 1 68-4v21Z" />
-          <path d="M470 54a14 14 0 0 1 17-13 20 20 0 0 1 39 2 12 12 0 0 1 16 11Z" />
-        </g>
-        <path
-          fill="#fff"
-          opacity=".45"
-          d="M420 246Q451 198 509 210Q532 165 583 182Q626 111 692 166Q760 145 791 224L888 244H420M928 246Q977 136 1033 160Q1055 96 1115 133Q1130 105 1175 106V246"
-        />
-        <path
-          fill="url(#cloud)"
-          opacity=".86"
-          d="M540 245Q578 189 631 205Q652 163 700 181Q743 133 796 203Q831 184 877 224Q894 194 943 204Q988 151 1034 197Q1076 145 1125 172Q1134 137 1170 139V245Z"
-        />
-        <path
-          stroke="white"
-          strokeWidth="2.6"
-          strokeDasharray="7 8"
-          strokeLinecap="round"
-          fill="none"
-          opacity=".92"
-          d="M449 175C530 192 643 128 607 91C572 58 538 175 712 119M979 130Q1087 125 1096 40"
-        />
-      </svg>
-      <img className="mascot" src="./pip.webp" alt="" />
-    </div>
-  );
-}
-export function Banner({ a, open, hasStudents }) {
-  return (
-    <section className="banner">
-      <Sky />
-      {a ? (
-        <>
-          <div className="meta">
-            <span>
-              <BookOpen size={17} />
-              {a.subject}
-            </span>
-            <span title={pretty(a.due)}>
-              <CalendarDays size={17} />
-              {dueLabel(a.due)}
-            </span>
-          </div>
-          <h1>
-            <button
-              className="assignment"
-              title="Switch homework"
-              onClick={() => open("choose")}
-            >
-              <span>{a.title}</span>
-              <ChevronDown strokeWidth={3} />
-            </button>
-          </h1>
-          <div className="actions">
-            <button
-              className="primary scan"
-              onClick={() => open(hasStudents ? "scan" : "add")}
-            >
-              <ScanLine />
-              {hasStudents ? "Scan homework" : "Add students"}
-            </button>
-            <button className="white" onClick={() => open("new")}>
-              <Plus />
-              New homework
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="meta">
-            <span>
-              <School size={18} />
-              Classroom ready
-            </span>
-          </div>
-          <h1>Let’s collect some books!</h1>
-          <div className="actions">
-            <button className="primary" onClick={() => open("new")}>
-              <Plus />
-              New homework
-            </button>
-            <button className="white" onClick={() => open("labels")}>
-              <UsersRound />
-              QR labels
-            </button>
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
-
 const modes = {
   all: "All students",
   submitted: "Submitted",
@@ -282,7 +169,12 @@ export function Checklist({ cls, a, review }) {
             >
               <span className="identity">
                 <Pal student={s} />
-                <b>{s.name}</b>
+                <b>
+                  {s.name}
+                  {a.notes?.[s.id] && (
+                    <StickyNote size={16} className="has-note" />
+                  )}
+                </b>
               </span>
               <span>
                 <Status r={r} />
@@ -334,7 +226,7 @@ export function Checklist({ cls, a, review }) {
             }}
           >
             <i />
-            Show students waiting for a physical chop
+            Chops to give
           </button>
         )}
       </section>
@@ -359,6 +251,9 @@ export function Progress({ cls, inspect }) {
         <span>Chops</span>
       </div>
       {cls.students.map((s) => {
+        const total = cls.assignments.filter(
+          (a) => !a.through || s.number <= a.through,
+        ).length;
         const rs = cls.assignments.map((a) => a.records[s.id]).filter(Boolean);
         return (
           <button

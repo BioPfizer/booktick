@@ -23,52 +23,88 @@ export const dueLabel = (d) =>
       : "Due " + pretty(d);
 export const earned = (r) => (!r ? 0 : r.status === "correct" ? 2 : 1);
 export const pending = (r) => Math.max(0, earned(r) - (r?.stamped || 0));
-export function newClass(name, names) {
+
+export function addCodes(start, count) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: id(),
+    number: start + i + 1,
+  }));
+}
+export function newClass(name, count) {
   return {
     name,
     id: id(),
-    students: names.map((n, i) => ({ id: id(), name: n, avatar: i % 12 })),
+    students: addCodes(0, count),
+    lastNumber: count,
     assignments: [],
   };
 }
+export function labelClass(cls) {
+  return {
+    ...cls,
+    students: cls.students.map(({ id, number, photoPermission }, index) => {
+      const n = number || index + 1;
+      return {
+        id,
+        number: n,
+        name: "Pupil " + String(n).padStart(2, "0"),
+        avatar: (n - 1) % 12,
+        photoPermission,
+      };
+    }),
+  };
+}
+export function codesOnly(cls) {
+  return {
+    ...cls,
+    students: labelClass(cls).students.map(
+      ({ id, number, photoPermission }) => ({ id, number, photoPermission }),
+    ),
+    lastNumber: cls.lastNumber ?? cls.students.length,
+  };
+}
+export function revoke(cls, sid, remove = false) {
+  const students = remove
+    ? cls.students.filter((s) => s.id !== sid)
+    : cls.students.map((s) =>
+        s.id === sid ? { ...s, photoPermission: null } : s,
+      );
+  const assignments = cls.assignments.map((task) => {
+    const notes = { ...task.notes },
+      records = { ...task.records };
+    if (remove) {
+      delete records[sid];
+      delete notes[sid];
+    } else if (notes[sid]?.photo) {
+      if (!notes[sid].text) delete notes[sid];
+      else notes[sid] = { text: notes[sid].text, photo: "" };
+    }
+    return { ...task, notes, records };
+  });
+  return { ...cls, students, assignments };
+}
 export function sample() {
-  const cls = newClass("Class 3A", [
-    "Aiden Tan",
-    "Bella Lim",
-    "Caleb Wong",
-    "Dahlia Lee",
-    "Ethan Ng",
-    "Farah Aziz",
-    "Grace Ong",
-    "Haris Ali",
-    "Isabel Goh",
-    "Jayden Cho",
-    "Kai Chen",
-    "Lily Yap",
-    "Maya Koh",
-    "Noah Lee",
-    "Olivia Chan",
-    "Priya Raj",
-    "Ryan Tan",
-    "Sofia Lim",
-    "Tara Loh",
-    "Uma Kaur",
-    "Victor Low",
-    "Wei Ming",
-    "Yasmin Ali",
-    "Zara Teo",
-  ]);
+  const cls = newClass("Class 3A", 24);
   cls.assignments = [
-    ["Fractions & Decimals", "Mathematics", 0],
-    ["The Water Cycle", "Science", -2],
-    ["Story Writing", "English", -5],
-    ["Long Division", "Mathematics", -7],
-  ].map(([title, subject, offset], j) => {
+    ["Fractions & Decimals", "Mathematics", 0, "Workbook"],
+    ["The Water Cycle", "Science", -1, "Experiment"],
+    ["A Day at the Beach", "English", -3, "Essay 2"],
+    ["Long Division", "Mathematics", -5, "Practice"],
+    ["My Favourite Place", "English", -7, "Essay 1"],
+  ].map(([title, subject, offset, category], j) => {
     const due = day(offset),
       records = {};
     cls.students.forEach(({ id }, i) => {
       const k = (i + j * 3) % 24;
-      if (j === 0 ? [2, 6, 10, 13, 17, 22].includes(i) : k % (4 + j) === 0)
+      if (
+        [
+          [2, 6, 10, 13, 17, 22],
+          [4, 10, 14, 0],
+          [0, 2, 11],
+          [5, 1],
+          [8, 2],
+        ][j].includes(i)
+      )
         return;
       const status = (j === 0 ? [1, 5, 11, 16].includes(i) : k % 5 === 1)
         ? "submitted"
@@ -87,16 +123,16 @@ export function sample() {
       });
       r.stamped = i === 4 ? 0 : earned(r);
     });
-    return { id: id(), title, subject, due, records };
+    return { id: id(), title, subject, category, due, records };
   });
   cls.current = cls.assignments[0].id;
   return { demo: true, classes: [cls], active: cls.id };
 }
 export const vault = "booktick.teacher.v1";
 export const demoKey = "booktick.practice.v1";
-const encoder = new TextEncoder();
+export const encoder = new TextEncoder();
 const decode64 = (s) => Uint8Array.from(atob(s), (ch) => ch.charCodeAt(0));
-function encode64(b) {
+export function encode64(b) {
   let result = "";
   const bytes = new Uint8Array(b);
   for (let i = 0; i < bytes.length; i += 8192)
@@ -144,34 +180,4 @@ export async function unlock(password, stored) {
   )
     throw Error();
   return { auth, data };
-}
-export async function persist(data, auth) {
-  if (data.demo) {
-    sessionStorage.setItem(demoKey, JSON.stringify(data));
-    return;
-  }
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    auth.key,
-    encoder.encode(JSON.stringify(data)),
-  );
-  localStorage.setItem(
-    vault,
-    JSON.stringify({
-      salt: auth.salt,
-      iv: encode64(iv),
-      cipher: encode64(encrypted),
-    }),
-  );
-}
-export function downloadBackup() {
-  const url = URL.createObjectURL(
-    new Blob([localStorage.getItem(vault)], { type: "application/json" }),
-  );
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "BookTick-" + day() + ".json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

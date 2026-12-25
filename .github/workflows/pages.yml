@@ -1,4 +1,4 @@
-name: Deploy BookTick
+name: Deploy NicEdu
 on:
   push:
     branches: [main]

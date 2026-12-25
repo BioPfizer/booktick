@@ -1,0 +1,20 @@
+{
+  "name": "NicEdu",
+  "short_name": "NicEdu",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#d4edff",
+  "background_color": "#f4f9fe",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

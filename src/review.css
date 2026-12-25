@@ -126,6 +126,42 @@
   margin-bottom: 13px;
 }
 
+.rv-meta-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.rv-dialog .rv-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 5px 9px;
+  border: 1px solid #cce6f8;
+  border-radius: 14px;
+  background: linear-gradient(#f6fbff, #e7f5ff);
+  color: var(--rv-blue-dark);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.rv-dialog .rv-note:hover {
+  background: #dff0fd;
+}
+
+.rv-note-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rv-blue);
+}
+
 .rv-due,
 .rv-dialog .rv-late {
   display: inline-flex;

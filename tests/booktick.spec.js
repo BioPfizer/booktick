@@ -5,9 +5,13 @@ const click = (page, name) =>
 const fill = (page, name, v) => page.locator('[name="' + name + '"]').fill(v);
 const password = "teacher-example-password";
 async function task(p, name) {
+  await click(p, "Home");
   await click(p, "New homework");
   await fill(p, "title", name);
-  await fill(p, "subject", "Math");
+  await p.locator("select[name=subject]").selectOption("English");
+  await p
+    .locator("select[name=category]")
+    .selectOption(name === "Numbers" ? "Essay 1" : "Essay 2");
   await fill(p, "due", "2021-05-02");
   await click(p, "Create homework");
   await expect(p.locator("h1")).toHaveText(name);
@@ -20,7 +24,8 @@ test("QR label to review, late work, rescan, different homework, backup and rest
   await p.locator(".class-picker").click();
   await p.locator("dialog").getByText("Set up my class").click();
   await fill(p, "name", "Class 5B");
-  await fill(p, "names", "Test Reader\nTest Writer");
+  await fill(p, "count", "2");
+  await p.locator("input[name=approved]").check();
   await fill(p, "password", password);
   await fill(p, "confirm", password);
   await click(p, "Create class");
@@ -33,7 +38,7 @@ test("QR label to review, late work, rescan, different homework, backup and rest
     await p
       .locator("input[type=file]")
       .setInputFiles({ name: "label.png", mimeType: "image/png", buffer });
-    await expect(p.locator(".rv-swiper")).toContainText("Test Reader");
+    await expect(p.locator(".rv-swiper")).toContainText("Pupil 01");
     await expect(p.locator(".rv-dialog")).toBeFocused();
   };
   await scan();
@@ -74,36 +79,39 @@ test("QR label to review, late work, rescan, different homework, backup and rest
   await click(p, "Save encrypted backup");
   const file = await (await dl).path();
   const txt = await readFile(file, "utf8");
-  expect(txt).not.toContain("Test Reader");
+  expect(txt).not.toContain("Pupil 01");
   const restored = await browser.newPage();
   await restored.goto(p.url());
   await click(restored, "Teacher workspace");
   await click(restored, "Restore backup");
-  await restored
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "saved.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(txt),
-    });
+  await restored.locator("input[type=file]").setInputFiles({
+    name: "saved.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(txt),
+  });
   await fill(restored, "password", password);
   await click(restored, "Restore workspace");
   await expect(restored.locator(".class-picker")).toHaveText("Class 5B");
-  await expect(restored.locator(".student-row")).toHaveCount(2);
+  await expect(restored.locator(".follow-row")).toHaveCount(2);
   await restored.close();
 });
 test("sample class filters and scanner fallback", async ({ page: p }) => {
   await p.goto("./");
+  await expect(p.locator(".follow-row")).toHaveCount(9);
+  await click(p, "Homework");
+  await p.getByText("Fractions & Decimals").click();
   await p.locator(".stat1").click();
   await expect(p.locator(".student-row")).toHaveCount(6);
   await click(p, "Scan homework");
-  await p.getByPlaceholder("Search student names").fill("Caleb");
+  await p.getByPlaceholder("Find pupil code").fill("03");
   await p.locator(".sc-student").click();
   await p.keyboard.press("ArrowRight");
   await click(p, "Confirm 2 chops given");
   await click(p, "Close review");
   await expect(p.locator(".student-row")).toHaveCount(5);
   await p.reload();
+  await click(p, "Homework");
+  await p.getByText("Fractions & Decimals").click();
   await expect(p.locator(".stat1 strong")).toHaveText("5");
   for (const width of [320, 375, 420, 701, 910, 1440]) {
     await p.setViewportSize({ width, height: 820 });
